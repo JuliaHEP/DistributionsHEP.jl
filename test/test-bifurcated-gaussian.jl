@@ -31,6 +31,24 @@ d = BifurcatedGaussian(0.0, 1.0, 0.5)  # μ, σ, ψ
         @test isapprox(numerical_integral, 1.0; atol=1e-6)
     end
 
+    @testset "Log PDF" begin
+        for T in (Float32, Float64)
+            g = BifurcatedGaussian(T(1), T(2), T(0.5))
+            for x in (g.μ - g.σL, g.μ, g.μ + g.σR)
+                @test logpdf(g, x) isa T
+                @test logpdf(g, x) ≈ log(pdf(g, x))
+            end
+
+            # At 40 widths on either side the PDF underflows to zero.
+            peak = logpdf(Normal(g.μ, g.σ), g.μ)
+            for x in (g.μ - 40 * g.σL, g.μ + 40 * g.σR)
+                @test logpdf(g, x) ≈ peak - 40^2 / 2
+            end
+            @test logpdf(g, minimum(g)) == -Inf
+            @test logpdf(g, maximum(g)) == -Inf
+        end
+    end
+
     @testset "CDF properties" begin
         # CDF should be between 0 and 1
         x_values = [-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0]
